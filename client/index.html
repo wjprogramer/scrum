@@ -6,12 +6,6 @@
   <meta name="description" content="Retro - 團隊回顧工具，輕鬆進行敏捷回顧會議">
   <title>Retro - 團隊回顧工具</title>
   
-  <!-- Favicon -->
-  <link rel="apple-touch-icon" sizes="180x180" href="../../favicons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="../../favicons/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="../../favicons/favicon-16x16.png">
-  <link rel="manifest" href="../../favicons/site.webmanifest">
-  <meta name="msapplication-TileColor" content="#da532c">
   <meta name="theme-color" content="#ffffff">
   
   <!-- CSS -->
@@ -34,19 +28,10 @@
     <!-- SPA 內容將動態載入到這裡 -->
   </div>
 
-  <!-- Google API Client Library -->
-  <script src="https://apis.google.com/js/api.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  
-  <!-- PeerJS Library (預先載入以避免動態載入失敗) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" 
-          onerror="console.error('Failed to load PeerJS from unpkg'); 
-                   var script = document.createElement('script');
-                   script.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-                   script.onerror = function() { console.error('Failed to load PeerJS from jsdelivr'); };
-                   document.head.appendChild(script);"></script>
-  
-  <!-- QRCode Library (預先載入以避免動態載入失敗) -->
+  <!-- Socket.io（由 Express 伺服器提供） -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- QRCode Library -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   
   <!-- JavaScript -->
