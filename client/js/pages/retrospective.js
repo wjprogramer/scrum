@@ -43,7 +43,6 @@ export class RetrospectivePage {
     this.renderedItemIds = new Set(); // 追蹤已經渲染過的項目 ID，用於判斷是否需要動畫
     this.isDestroyed = false; // 追蹤頁面是否已被銷毀
     this.renderContainer = null; // 追蹤當前渲染的 container
-    this.googleDriveInitHandler = null; // Google Drive 初始化完成事件處理器
     this.draggingItem = null; // 追蹤當前拖動的項目 { itemId, category, index }
     
     this.from = this.queryParams.from || null; // 記錄來源頁面
@@ -240,58 +239,9 @@ export class RetrospectivePage {
           return;
         }
         
-        // 如果找不到資料，可能需要等待 Google Drive 初始化完成
         if (!this.currentRetro) {
-          // 檢查 Google Drive 是否已啟用但還沒初始化完成
-          const settings = storage.localStorage.getSettings();
-          if (settings.googleDriveEnabled && !storage.isUsingGoogleDrive()) {
-            // Google Drive 可能還在初始化中，監聽初始化完成事件
-            this.googleDriveInitHandler = async (event) => {
-              const { isConnected } = event.detail || {};
-              
-              // 檢查頁面是否已被銷毀
-              if (this.isDestroyed || !this.renderContainer || this.renderContainer !== container) {
-                return;
-              }
-              
-              // 如果 Google Drive 已連結，重新載入
-              if (isConnected) {
-                this.currentRetro = await this.loadRetro(this.retroId);
-                
-                // 再次檢查頁面是否已被銷毀
-                if (this.isDestroyed || !this.renderContainer || this.renderContainer !== container) {
-                  return;
-                }
-                
-                // 如果找到資料，繼續渲染
-                if (this.currentRetro) {
-                  // 初始化項目資料
-                  this.initializeItems();
-                  // 繼續執行後續的渲染邏輯
-                  await this.renderRetroContent(container);
-                  return;
-                }
-              }
-              
-              // 如果還是找不到，顯示錯誤訊息
-              if (!this.currentRetro) {
-                this.showNotFoundError(container);
-              }
-            };
-            window.addEventListener('googleDriveInitComplete', this.googleDriveInitHandler);
-            
-            // 等待一段時間，如果還是找不到，顯示錯誤訊息
-            setTimeout(() => {
-              if (!this.currentRetro && !this.isDestroyed && this.renderContainer === container) {
-                this.showNotFoundError(container);
-              }
-            }, 3000); // 等待 3 秒
-            return;
-          } else {
-            // 直接顯示錯誤訊息
-            this.showNotFoundError(container);
-            return;
-          }
+          this.showNotFoundError(container);
+          return;
         }
       }
     } else {
@@ -2515,21 +2465,6 @@ export class RetrospectivePage {
     const localRetrospectives = storage.localStorage.getRetrospectives();
     let retro = localRetrospectives.find(r => r.meetingId === meetingId || r.id === meetingId);
     
-    // 如果本地端沒找到，且 Google Drive 已連結且已初始化，再從雲端查找
-    if (!retro && storage.isUsingGoogleDrive()) {
-      try {
-        const cloudRetrospectives = await storage.googleDrive.getRetrospectives();
-        const cloudRetro = cloudRetrospectives.find(r => r.meetingId === meetingId || r.id === meetingId);
-        // 如果雲端有找到，使用雲端的（因為雲端資料可能更新）
-        if (cloudRetro) {
-          retro = cloudRetro;
-        }
-      } catch (error) {
-        console.error('Error loading cloud retrospectives:', error);
-        // 如果載入雲端失敗，繼續使用本地端的（如果有的話）
-      }
-    }
-    
     return retro;
   }
 
@@ -2911,11 +2846,6 @@ export class RetrospectivePage {
       this.editingItems.clear();
     }
     
-    // 移除 Google Drive 初始化完成事件監聽器
-    if (this.googleDriveInitHandler) {
-      window.removeEventListener('googleDriveInitComplete', this.googleDriveInitHandler);
-      this.googleDriveInitHandler = null;
-    }
   }
 }
 

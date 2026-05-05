@@ -184,17 +184,8 @@ export class HomePage {
           status: 'collecting'
         };
         
-        // 先保存到本地端（同步，不會卡住）
         localRetrospectives.push(newRetro);
         storage.localStorage.saveRetrospectives(localRetrospectives);
-        
-        // 如果 Google Drive 已連結且已初始化，也在背景保存到雲端（不阻塞）
-        if (storage.isUsingGoogleDrive()) {
-          storage.googleDrive.saveRetrospectives(localRetrospectives).catch(error => {
-            console.error('Error saving to cloud:', error);
-          });
-        }
-        
         soloId = newRetro.id;
       }
       

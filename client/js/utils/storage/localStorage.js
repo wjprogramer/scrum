@@ -33,8 +33,6 @@ export class LocalStorage {
     return {
       theme: 'auto',
       language: 'zh-TW',
-      googleDriveEnabled: false,
-      googleDriveFileId: null,
       lastUserName: null,
       maxHistoryRecords: 100
     };
