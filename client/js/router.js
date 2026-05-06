@@ -37,7 +37,7 @@ export class Router {
 
   async handleRoute() {
     const hash = window.location.hash.slice(1) || '/';
-    const [path] = hash.split('?');
+    const [path, query = ''] = hash.split('?');
 
     let matchedRoute = null;
     let params = {};
@@ -60,7 +60,7 @@ export class Router {
     const app = document.getElementById('app');
     app.innerHTML = '';
 
-    this.currentPage = new PageComponent(params);
+    this.currentPage = new PageComponent(params, query);
     await this.currentPage.render(app);
   }
 

@@ -142,6 +142,12 @@ export class HostPage {
     const input = document.getElementById('host-name-input');
     if (!input) return;
     try {
+      const { getCurrentUser } = await import('../socket.js');
+      const user = getCurrentUser();
+      if (user?.name) {
+        input.value = user.name;
+        return;
+      }
       const { storage } = await import('../utils/storage/index.js');
       const settings = await storage.getSettings() || {};
       if (settings.lastUserName) {
@@ -190,13 +196,6 @@ export class HostPage {
     
     if (!title) {
       Toast.error('請輸入會議主題');
-      return;
-    }
-    
-    // 先檢查 PeerJS 是否可用
-    if (typeof window === 'undefined' || !window.Peer) {
-      Toast.error('PeerJS 未載入，請重新整理頁面');
-      console.error('PeerJS not available. window.Peer:', typeof window !== 'undefined' ? window.Peer : 'window undefined');
       return;
     }
     
@@ -263,12 +262,6 @@ export class HostPage {
         stack: error.stack,
         error: error
       });
-      
-      // 檢查 PeerJS 是否可用
-      if (typeof window === 'undefined' || !window.Peer) {
-        Toast.error('PeerJS 未載入，請重新整理頁面');
-        return;
-      }
       
       // 提供更詳細的錯誤訊息
       let errorMessage = '建立會議室失敗，請重試';

@@ -2748,7 +2748,7 @@ export class RetrospectivePage {
     });
     
     // 監聽參與者斷線，清除其編輯狀態
-    if (mode.peerManager) {
+    if (mode.peerManager && typeof mode.peerManager.onDisconnection === 'function') {
       mode.peerManager.onDisconnection((peerId) => {
         // 清除該 peer 的所有編輯狀態
         let hasChanges = false;
