@@ -22,6 +22,20 @@ export function getAuthToken() {
   return localStorage.getItem('retro_auth_token');
 }
 
+// 取得持久識別 ID：登入用戶回傳 userId，guest 回傳 localStorage 中的 UUID
+export function getOrCreateClientId() {
+  const user = getCurrentUser();
+  if (user?.id) return user.id;
+  let guestId = localStorage.getItem('retro_guest_id');
+  if (!guestId) {
+    guestId = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `g-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    localStorage.setItem('retro_guest_id', guestId);
+  }
+  return guestId;
+}
+
 // 取得目前登入使用者（快取於 localStorage）
 export function getCurrentUser() {
   const raw = localStorage.getItem('retro_current_user');

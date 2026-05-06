@@ -65,6 +65,7 @@ export interface ItemComment {
 export interface Participant {
   socketId: string;
   userId: string | null;
+  clientId: string | null; // userId（登入）或 guestId（localStorage UUID）
   name: string;
   isHost: boolean;
   joinedAt: number;
@@ -79,6 +80,7 @@ export interface RoomState {
 // Socket session data attached to each socket
 export interface SocketData {
   userId: string | null;
+  clientId: string | null;
   userName: string;
   meetingId: string | null;
   isHost: boolean;

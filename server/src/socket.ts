@@ -45,11 +45,24 @@ function removeParticipant(meetingId: string, socketId: string): Participant | u
   return p;
 }
 
-function isNameTaken(meetingId: string, name: string, excludeSocketId?: string): boolean {
+// 以 clientId 找舊連線並移除，回傳被移除的 socketId（用於踢掉舊 socket）
+function evictByClientId(meetingId: string, clientId: string): string | undefined {
+  const map = roomParticipants.get(meetingId);
+  if (!map) return undefined;
+  for (const [sid, p] of map) {
+    if (p.clientId && p.clientId === clientId) {
+      map.delete(sid);
+      return sid;
+    }
+  }
+  return undefined;
+}
+
+function isNameTaken(meetingId: string, name: string, excludeClientId?: string | null): boolean {
   const map = roomParticipants.get(meetingId);
   if (!map) return false;
-  for (const [sid, p] of map) {
-    if (sid === excludeSocketId) continue;
+  for (const [, p] of map) {
+    if (excludeClientId && p.clientId === excludeClientId) continue;
     if (p.name.toLowerCase() === name.toLowerCase()) return true;
   }
   return false;
@@ -59,7 +72,7 @@ export function initSocket(server: HttpServer): Server {
   const io = new Server(server, { cors: { origin: '*' } });
 
   io.on('connection', (socket: Socket) => {
-    const data: SocketData = { userId: null, userName: '', meetingId: null, isHost: false };
+    const data: SocketData = { userId: null, clientId: null, userName: '', meetingId: null, isHost: false };
 
     // ── join_room ──────────────────────────────────────────────────────────
     socket.on('join_room', async (payload: {
@@ -68,9 +81,10 @@ export function initSocket(server: HttpServer): Server {
       password?: string;
       hostSecret?: string;
       authToken?: string;
+      clientId?: string; // userId（登入）或 guestId（localStorage UUID）
     }) => {
       try {
-        const { meetingId, name, password, hostSecret, authToken } = payload;
+        const { meetingId, name, password, hostSecret, authToken, clientId } = payload;
         if (!meetingId || !name?.trim()) {
           socket.emit('error', { code: 'INVALID_PARAMS', message: '缺少必要參數' }); return;
         }
@@ -86,19 +100,14 @@ export function initSocket(server: HttpServer): Server {
           }
         }
 
-        // Duplicate name check
-        if (isNameTaken(meetingId, name)) {
-          socket.emit('error', { code: 'NAME_TAKEN', message: '此名稱已被使用，請選擇其他名稱' }); return;
-        }
-
         // Determine host status
         let isHost = false;
         let userId: string | null = null;
 
         if (authToken) {
-          const payload = verifyToken(authToken);
-          if (payload) {
-            userId = payload.userId;
+          const tokenPayload = verifyToken(authToken);
+          if (tokenPayload) {
+            userId = tokenPayload.userId;
             isHost = room.hostUserId === userId;
           }
         }
@@ -110,8 +119,31 @@ export function initSocket(server: HttpServer): Server {
           }
         }
 
+        // Effective clientId：登入用戶用 userId，guest 用傳入的 guestId
+        const effectiveClientId: string | null = userId ?? clientId ?? null;
+
+        // 若有 clientId，踢掉同一個人的舊連線（重整場景）
+        if (effectiveClientId) {
+          const oldSocketId = evictByClientId(meetingId, effectiveClientId);
+          if (oldSocketId) {
+            const oldSocket = io.sockets.sockets.get(oldSocketId);
+            if (oldSocket) {
+              oldSocket.leave(meetingId);
+              oldSocket.disconnect(true);
+            }
+            // 通知其他人舊連線已離開（靜默，不顯示「離開」訊息）
+            // 不 emit participant_left，因為同一個人馬上會以新 socket 重新加入
+          }
+        }
+
+        // 名稱重複檢查（排除自己的 clientId，避免重連時誤判）
+        if (isNameTaken(meetingId, name.trim(), effectiveClientId)) {
+          socket.emit('error', { code: 'NAME_TAKEN', message: '此名稱已被使用，請選擇其他名稱' }); return;
+        }
+
         // Save session
         data.userId = userId;
+        data.clientId = effectiveClientId;
         data.userName = name.trim();
         data.meetingId = meetingId;
         data.isHost = isHost;
@@ -119,6 +151,7 @@ export function initSocket(server: HttpServer): Server {
         const participant: Participant = {
           socketId: socket.id,
           userId,
+          clientId: effectiveClientId,
           name: data.userName,
           isHost,
           joinedAt: Date.now(),

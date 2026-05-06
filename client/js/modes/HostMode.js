@@ -1,5 +1,5 @@
 // 房主模式（Socket.io 版）
-import { getSocket, getAuthToken, mapServerItem, mapServerComment, mapServerState } from '../socket.js';
+import { getSocket, getAuthToken, getOrCreateClientId, mapServerItem, mapServerComment, mapServerState } from '../socket.js';
 
 export class HostMode {
   constructor() {
@@ -77,6 +77,7 @@ export class HostMode {
         meetingId: this.meetingId, name: this.name,
         hostSecret: hostSecret ?? undefined,
         authToken: getAuthToken() ?? undefined,
+        clientId: getOrCreateClientId(),
       });
     });
   }
@@ -305,7 +306,7 @@ export class HostMode {
   onItemUpdate(cb) { this.onItemUpdateCallbacks.push(cb); }
   onStatusChange(cb) { this.onStatusChangeCallbacks.push(cb); }
 
-  getParticipants() { return Array.from(this.participants.values()); }
+  getParticipants() { return Array.from(this.participants.values()).filter(p => !p.isHost); }
 
   isNameDuplicate(name) {
     if (this.name?.toLowerCase() === name.toLowerCase()) return true;

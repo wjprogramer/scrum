@@ -1,5 +1,5 @@
 // 參與者模式（Socket.io 版）
-import { getSocket, getAuthToken, mapServerItem, mapServerComment, mapServerState } from '../socket.js';
+import { getSocket, getAuthToken, getOrCreateClientId, mapServerItem, mapServerComment, mapServerState } from '../socket.js';
 
 export class ParticipantMode {
   constructor() {
@@ -49,6 +49,7 @@ export class ParticipantMode {
       meetingId, name,
       password,
       authToken: getAuthToken() ?? undefined,
+      clientId: getOrCreateClientId(),
     });
     this.setConnectionStatus('reconnecting');
   }
